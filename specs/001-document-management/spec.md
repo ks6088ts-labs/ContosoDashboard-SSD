@@ -5,6 +5,13 @@
 **Status**: Draft
 **Input**: User description: "--file StakeholderDocs/document-upload-and-management-feature.md"
 
+## Clarifications
+
+### Session 2026-03-26
+
+- Q: Does Team Lead visibility include documents categorized as "Personal Files"? → A: No — Team Leads see team member documents excluding the "Personal Files" category.
+- Q: Does file replacement keep previous versions or permanently overwrite? → A: Permanently replace — the old file is deleted; only the latest file is kept. No version history.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Upload a Document (Priority: P1)
@@ -100,7 +107,7 @@ A document owner edits the metadata of a previously uploaded document (title, de
 **Acceptance Scenarios**:
 
 1. **Given** an employee is viewing a document they uploaded, **When** they edit the title from "Draft Report" to "Final Report" and save, **Then** the updated title is displayed in all views.
-2. **Given** an employee is viewing a document they uploaded, **When** they replace the file with an updated version, **Then** downloading the document returns the new file content while preserving the original upload date and metadata.
+2. **Given** an employee is viewing a document they uploaded, **When** they replace the file with an updated version, **Then** downloading the document returns the new file content while preserving the original upload date and metadata. The previous file version is permanently deleted.
 3. **Given** an employee is viewing a document uploaded by another user, **When** they attempt to edit the metadata, **Then** the edit option is not available.
 
 ---
@@ -199,7 +206,7 @@ The system logs all document-related activities (uploads, downloads, deletions, 
 - **FR-016**: System MUST allow users to download any document they have authorized access to.
 - **FR-017**: System MUST provide in-browser preview for PDF and image files (JPEG, PNG) without requiring a download.
 - **FR-018**: System MUST allow document owners to edit document metadata (title, description, category, tags) after upload.
-- **FR-019**: System MUST allow document owners to replace the file content with an updated version while preserving the document record and metadata.
+- **FR-019**: System MUST allow document owners to replace the file content with an updated version while preserving the document record and metadata. The previous file is permanently deleted; no version history is retained.
 - **FR-020**: System MUST allow document owners to delete their own documents, and Project Managers to delete any document in their projects, after explicit user confirmation.
 - **FR-021**: System MUST allow document owners to share documents with specific users or teams.
 - **FR-022**: System MUST notify recipients via in-app notification when a document is shared with them.
@@ -211,7 +218,7 @@ The system logs all document-related activities (uploads, downloads, deletions, 
 - **FR-028**: System MUST notify users when a new document is added to a project they are a member of.
 - **FR-029**: System MUST log all document-related activities (uploads, downloads, deletions, shares) with timestamps and user identity.
 - **FR-030**: System MUST allow Administrators to generate reports showing most uploaded document types, most active uploaders, and document access patterns.
-- **FR-031**: System MUST enforce role-based access: Employees see their own and shared documents; Team Leads see their team's documents; Project Managers manage all project documents; Administrators have full access for audit and compliance.
+- **FR-031**: System MUST enforce role-based access: Employees see their own and shared documents; Team Leads see their team members' documents excluding the "Personal Files" category; Project Managers manage all project documents; Administrators have full access for audit and compliance.
 
 ### Key Entities
 
