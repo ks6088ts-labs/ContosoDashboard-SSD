@@ -5,6 +5,7 @@
 @using System.Security.Claims
 @attribute [Authorize]
 @inject IProjectService ProjectService
+@inject IDocumentService DocumentService
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
@@ -151,6 +152,59 @@
                         }
                     </div>
                 </div>
+
+                <!-- Project Documents -->
+                <div class="card mt-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Project Documents</h5>
+                        @if (isProjectManager)
+                        {
+                            <a href="/documents/upload" class="btn btn-sm btn-primary">
+                                <i class="bi bi-upload"></i> Upload Document
+                            </a>
+                        }
+                    </div>
+                    <div class="card-body">
+                        @if (projectDocuments == null || !projectDocuments.Any())
+                        {
+                            <p class="text-muted">No documents associated with this project.</p>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Title</th>
+                                            <th>Category</th>
+                                            <th>Uploaded By</th>
+                                            <th>Date</th>
+                                            <th>Size</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var doc in projectDocuments)
+                                        {
+                                            <tr>
+                                                <td><a href="/documents/@doc.DocumentId">@doc.Title</a></td>
+                                                <td><span class="badge bg-secondary">@doc.Category</span></td>
+                                                <td>@doc.UploadedByUser?.DisplayName</td>
+                                                <td>@doc.UploadedDate.ToString("MMM dd, yyyy")</td>
+                                                <td>@FormatFileSize(doc.FileSize)</td>
+                                                <td>
+                                                    <a href="/api/file/@doc.DocumentId" class="btn btn-sm btn-outline-primary" title="Download">
+                                                        <i class="bi bi-download"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </div>
             </div>
 
             <div class="col-md-4">
@@ -238,6 +292,8 @@
 
     private Project? project;
     private int currentUserId = 0;
+    private bool isProjectManager;
+    private List<Document>? projectDocuments;
 
     protected override async Task OnInitializedAsync()
     {
@@ -258,6 +314,18 @@
         if (project == null)
         {
             NavigationManager.NavigateTo("/projects");
+        }
+        else
+        {
+            isProjectManager = project.ProjectManagerId == currentUserId;
+            try
+            {
+                projectDocuments = await DocumentService.GetProjectDocumentsAsync(ProjectId, currentUserId);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                projectDocuments = new List<Document>();
+            }
         }
     }
 
@@ -304,5 +372,12 @@
             return $"{names[0][0]}{names[1][0]}".ToUpper();
         }
         return displayName.Length > 0 ? displayName[0].ToString().ToUpper() : "?";
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes >= 1048576) return $"{bytes / 1048576.0:F1} MB";
+        if (bytes >= 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes} B";
     }
 }
