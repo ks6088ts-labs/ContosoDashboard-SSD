@@ -1,0 +1,481 @@
+@page "/documents/{DocumentId:int}"
+@using ContosoDashboard.Services
+@using ContosoDashboard.Models
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@attribute [Authorize]
+@inject IDocumentService DocumentService
+@inject IDocumentActivityService ActivityService
+@inject IUserService UserService
+@inject IProjectService ProjectService
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Document Details - ContosoDashboard</PageTitle>
+
+<div class="container-fluid">
+    @if (document == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <div class="row mb-4">
+            <div class="col">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/documents">Documents</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">@document.Title</li>
+                    </ol>
+                </nav>
+                <h1>@document.Title</h1>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @errorMessage
+                <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @successMessage
+                <button type="button" class="btn-close" @onclick="() => successMessage = null"></button>
+            </div>
+        }
+
+        <div class="row">
+            <!-- Main Content -->
+            <div class="col-md-8">
+                <!-- Preview Panel -->
+                @if (IsPreviewable(document.FileType))
+                {
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">Preview</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            @if (document.FileType == "application/pdf")
+                            {
+                                <iframe src="/api/file/@document.DocumentId?preview=true"
+                                        style="width: 100%; height: 600px; border: none;"
+                                        title="Document preview"></iframe>
+                            }
+                            else if (document.FileType.StartsWith("image/"))
+                            {
+                                <img src="/api/file/@document.DocumentId?preview=true"
+                                     alt="@document.Title"
+                                     class="img-fluid" />
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="card mb-4">
+                        <div class="card-body text-center py-5">
+                            <i class="bi bi-file-earmark display-1 text-muted"></i>
+                            <p class="mt-3 text-muted">Preview is not available for this file type.</p>
+                            <a href="/api/file/@document.DocumentId" class="btn btn-primary">
+                                <i class="bi bi-download"></i> Download to View
+                            </a>
+                        </div>
+                    </div>
+                }
+
+                <!-- Edit Metadata (Owner only) -->
+                @if (isOwner && isEditing)
+                {
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">Edit Metadata</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Title</label>
+                                <input type="text" class="form-control" @bind="editTitle" maxlength="255" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Description</label>
+                                <textarea class="form-control" @bind="editDescription" rows="3" maxlength="2000"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Category</label>
+                                <select class="form-select" @bind="editCategory">
+                                    @foreach (var cat in DocumentCategories.All)
+                                    {
+                                        <option value="@cat">@cat</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Tags</label>
+                                <input type="text" class="form-control" @bind="editTags" maxlength="500" placeholder="Comma-separated tags" />
+                            </div>
+                            <button class="btn btn-primary" @onclick="SaveMetadata">Save Changes</button>
+                            <button class="btn btn-secondary ms-2" @onclick="CancelEdit">Cancel</button>
+                        </div>
+                    </div>
+                }
+
+                <!-- Replace File (Owner only) -->
+                @if (isOwner && isReplacing)
+                {
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">Replace File</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <InputFile OnChange="OnReplaceFileSelected" class="form-control" />
+                                <div class="form-text">Select a new file to replace the current one. The old file will be permanently deleted.</div>
+                            </div>
+                            <button class="btn btn-warning" @onclick="ReplaceFile" disabled="@(replaceFile == null)">
+                                <i class="bi bi-arrow-repeat"></i> Replace File
+                            </button>
+                            <button class="btn btn-secondary ms-2" @onclick="() => { isReplacing = false; replaceFile = null; }">Cancel</button>
+                        </div>
+                    </div>
+                }
+
+                <!-- Share Dialog (Owner only) -->
+                @if (isOwner && isSharing)
+                {
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">Share Document</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Share with User</label>
+                                <select class="form-select" @bind="shareWithUserId">
+                                    <option value="">-- Select User --</option>
+                                    @if (allUsers != null)
+                                    {
+                                        @foreach (var u in allUsers.Where(u => u.UserId != currentUserId))
+                                        {
+                                            <option value="@u.UserId">@u.DisplayName (@u.Email)</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <button class="btn btn-primary" @onclick="ShareDocument" disabled="@(string.IsNullOrEmpty(shareWithUserId))">
+                                <i class="bi bi-share"></i> Share
+                            </button>
+                            <button class="btn btn-secondary ms-2" @onclick="() => isSharing = false">Cancel</button>
+
+                            @if (document.DocumentShares?.Any() == true)
+                            {
+                                <hr />
+                                <h6>Currently Shared With</h6>
+                                <ul class="list-unstyled">
+                                    @foreach (var share in document.DocumentShares)
+                                    {
+                                        <li><i class="bi bi-person"></i> @share.SharedWithUser?.DisplayName</li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Document Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <dl>
+                            <dt>File Name</dt>
+                            <dd>@document.FileName</dd>
+
+                            <dt>Category</dt>
+                            <dd><span class="badge bg-secondary">@document.Category</span></dd>
+
+                            <dt>Size</dt>
+                            <dd>@FormatFileSize(document.FileSize)</dd>
+
+                            <dt>Type</dt>
+                            <dd>@document.FileType</dd>
+
+                            <dt>Uploaded By</dt>
+                            <dd>@document.UploadedByUser?.DisplayName</dd>
+
+                            <dt>Upload Date</dt>
+                            <dd>@document.UploadedDate.ToString("MMM dd, yyyy h:mm tt")</dd>
+
+                            <dt>Last Updated</dt>
+                            <dd>@document.UpdatedDate.ToString("MMM dd, yyyy h:mm tt")</dd>
+
+                            @if (document.Project != null)
+                            {
+                                <dt>Project</dt>
+                                <dd><a href="/projects/@document.Project.ProjectId">@document.Project.Name</a></dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(document.Description))
+                            {
+                                <dt>Description</dt>
+                                <dd>@document.Description</dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(document.Tags))
+                            {
+                                <dt>Tags</dt>
+                                <dd>
+                                    @foreach (var tag in document.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                                    {
+                                        <span class="badge bg-info me-1">@tag</span>
+                                    }
+                                </dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Actions</h5>
+                    </div>
+                    <div class="card-body d-grid gap-2">
+                        <a href="/api/file/@document.DocumentId" class="btn btn-primary">
+                            <i class="bi bi-download"></i> Download
+                        </a>
+
+                        @if (IsPreviewable(document.FileType))
+                        {
+                            <a href="/api/file/@document.DocumentId?preview=true" target="_blank" class="btn btn-outline-primary">
+                                <i class="bi bi-eye"></i> Open Preview
+                            </a>
+                        }
+
+                        @if (isOwner)
+                        {
+                            <button class="btn btn-outline-secondary" @onclick="StartEdit">
+                                <i class="bi bi-pencil"></i> Edit Metadata
+                            </button>
+                            <button class="btn btn-outline-secondary" @onclick="() => isReplacing = true">
+                                <i class="bi bi-arrow-repeat"></i> Replace File
+                            </button>
+                            <button class="btn btn-outline-secondary" @onclick="StartShare">
+                                <i class="bi bi-share"></i> Share
+                            </button>
+                        }
+
+                        @if (canDelete)
+                        {
+                            @if (showDeleteConfirm)
+                            {
+                                <div class="alert alert-danger mb-0">
+                                    <p class="mb-2">Are you sure you want to permanently delete this document?</p>
+                                    <button class="btn btn-danger btn-sm" @onclick="ConfirmDelete">Yes, Delete</button>
+                                    <button class="btn btn-secondary btn-sm ms-1" @onclick="() => showDeleteConfirm = false">Cancel</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <button class="btn btn-outline-danger" @onclick="() => showDeleteConfirm = true">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int DocumentId { get; set; }
+
+    private Document? document;
+    private int currentUserId;
+    private bool isOwner;
+    private bool canDelete;
+    private string? errorMessage;
+    private string? successMessage;
+
+    // Edit state
+    private bool isEditing;
+    private string editTitle = string.Empty;
+    private string? editDescription;
+    private string editCategory = string.Empty;
+    private string? editTags;
+
+    // Replace state
+    private bool isReplacing;
+    private IBrowserFile? replaceFile;
+
+    // Share state
+    private bool isSharing;
+    private string shareWithUserId = string.Empty;
+    private List<User>? allUsers;
+
+    // Delete state
+    private bool showDeleteConfirm;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var email = authState.User.FindFirst(ClaimTypes.Email)?.Value
+            ?? authState.User.FindFirst(ClaimTypes.Name)?.Value;
+
+        if (email != null)
+        {
+            var user = await UserService.GetUserByEmailAsync(email);
+            if (user != null)
+            {
+                currentUserId = user.UserId;
+                await LoadDocument();
+            }
+        }
+    }
+
+    private async Task LoadDocument()
+    {
+        document = await DocumentService.GetDocumentByIdAsync(DocumentId, currentUserId);
+        if (document != null)
+        {
+            isOwner = document.UploadedByUserId == currentUserId;
+
+            var user = await UserService.GetUserByIdAsync(currentUserId);
+            canDelete = isOwner || user?.Role == UserRole.Administrator;
+
+            if (!canDelete && document.ProjectId.HasValue && user?.Role == UserRole.ProjectManager)
+            {
+                // Check if this user is the PM for the document's project
+                var project = await ProjectService.GetProjectByIdAsync(document.ProjectId.Value, currentUserId);
+                canDelete = project?.ProjectManagerId == currentUserId;
+            }
+        }
+    }
+
+    private void StartEdit()
+    {
+        editTitle = document!.Title;
+        editDescription = document.Description;
+        editCategory = document.Category;
+        editTags = document.Tags;
+        isEditing = true;
+        isReplacing = false;
+        isSharing = false;
+    }
+
+    private void CancelEdit()
+    {
+        isEditing = false;
+    }
+
+    private async Task SaveMetadata()
+    {
+        try
+        {
+            await DocumentService.UpdateDocumentMetadataAsync(
+                DocumentId, editTitle, editDescription, editCategory, editTags, currentUserId);
+            isEditing = false;
+            successMessage = "Metadata updated successfully.";
+            await LoadDocument();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    private void OnReplaceFileSelected(InputFileChangeEventArgs e)
+    {
+        replaceFile = e.File;
+    }
+
+    private async Task ReplaceFile()
+    {
+        if (replaceFile == null) return;
+
+        try
+        {
+            var maxAllowedSize = 25L * 1024 * 1024;
+            using var stream = replaceFile.OpenReadStream(maxAllowedSize);
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+            memoryStream.Position = 0;
+
+            await DocumentService.ReplaceDocumentFileAsync(DocumentId, memoryStream, replaceFile.Name, currentUserId);
+            isReplacing = false;
+            replaceFile = null;
+            successMessage = "File replaced successfully.";
+            await LoadDocument();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    private async Task StartShare()
+    {
+        isSharing = true;
+        isEditing = false;
+        isReplacing = false;
+        allUsers = await UserService.GetAllUsersAsync();
+    }
+
+    private async Task ShareDocument()
+    {
+        if (string.IsNullOrEmpty(shareWithUserId)) return;
+
+        try
+        {
+            await DocumentService.ShareDocumentAsync(DocumentId, int.Parse(shareWithUserId), currentUserId);
+            shareWithUserId = string.Empty;
+            successMessage = "Document shared successfully.";
+            await LoadDocument();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    private async Task ConfirmDelete()
+    {
+        try
+        {
+            var deleted = await DocumentService.DeleteDocumentAsync(DocumentId, currentUserId);
+            if (deleted)
+            {
+                NavigationManager.NavigateTo("/documents");
+            }
+            else
+            {
+                errorMessage = "Unable to delete document.";
+                showDeleteConfirm = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+            showDeleteConfirm = false;
+        }
+    }
+
+    private static bool IsPreviewable(string contentType)
+    {
+        return contentType is "application/pdf" or "image/jpeg" or "image/png";
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes >= 1048576) return $"{bytes / 1048576.0:F1} MB";
+        if (bytes >= 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes} B";
+    }
+}

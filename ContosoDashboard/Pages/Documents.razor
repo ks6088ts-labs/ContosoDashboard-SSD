@@ -1,0 +1,259 @@
+@page "/documents"
+@using ContosoDashboard.Services
+@using ContosoDashboard.Models
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@attribute [Authorize]
+@inject IDocumentService DocumentService
+@inject IProjectService ProjectService
+@inject IUserService UserService
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>My Documents - ContosoDashboard</PageTitle>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1>My Documents</h1>
+        </div>
+        <div class="col-auto">
+            <a href="/documents/upload" class="btn btn-primary">
+                <i class="bi bi-upload"></i> Upload Document
+            </a>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <div class="input-group">
+                <input type="text" class="form-control" placeholder="Search documents..."
+                       @bind="searchTerm" @onkeydown="OnSearchKeyDown" />
+                <button class="btn btn-outline-secondary" @onclick="PerformSearch">
+                    <i class="bi bi-search"></i> Search
+                </button>
+                @if (isSearchMode)
+                {
+                    <button class="btn btn-outline-secondary" @onclick="ClearSearch">
+                        <i class="bi bi-x"></i> Clear
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <label>Category</label>
+            <select class="form-select" @bind="filterCategory">
+                <option value="">All Categories</option>
+                @foreach (var cat in DocumentCategories.All)
+                {
+                    <option value="@cat">@cat</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label>Project</label>
+            <select class="form-select" @bind="filterProjectId">
+                <option value="">All Projects</option>
+                @if (projects != null)
+                {
+                    @foreach (var proj in projects)
+                    {
+                        <option value="@proj.ProjectId">@proj.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label>From Date</label>
+            <input type="date" class="form-control" @bind="filterFromDate" />
+        </div>
+        <div class="col-md-2">
+            <label>To Date</label>
+            <input type="date" class="form-control" @bind="filterToDate" />
+        </div>
+        <div class="col-md-2">
+            <label>&nbsp;</label>
+            <button class="btn btn-secondary d-block w-100" @onclick="ApplyFilters">
+                Apply Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- Documents Table -->
+    @if (documents == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else if (!documents.Any())
+    {
+        <div class="alert alert-info">
+            @if (isSearchMode)
+            {
+                <span>No documents found matching your search.</span>
+            }
+            else
+            {
+                <span>No documents found. <a href="/documents/upload">Upload your first document</a>.</span>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th role="button" @onclick='() => ToggleSort("title")'>
+                            Title @SortIndicator("title")
+                        </th>
+                        <th role="button" @onclick='() => ToggleSort("category")'>
+                            Category @SortIndicator("category")
+                        </th>
+                        <th role="button" @onclick='() => ToggleSort("uploadDate")'>
+                            Upload Date @SortIndicator("uploadDate")
+                        </th>
+                        <th role="button" @onclick='() => ToggleSort("fileSize")'>
+                            Size @SortIndicator("fileSize")
+                        </th>
+                        <th>Project</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var doc in documents)
+                    {
+                        <tr>
+                            <td>
+                                <a href="/documents/@doc.DocumentId">@doc.Title</a>
+                            </td>
+                            <td><span class="badge bg-secondary">@doc.Category</span></td>
+                            <td>@doc.UploadedDate.ToString("MMM dd, yyyy")</td>
+                            <td>@FormatFileSize(doc.FileSize)</td>
+                            <td>@(doc.Project?.Name ?? "—")</td>
+                            <td>
+                                <a href="/documents/@doc.DocumentId" class="btn btn-sm btn-outline-primary" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Document>? documents;
+    private List<Project>? projects;
+    private int currentUserId;
+
+    private string filterCategory = string.Empty;
+    private string filterProjectId = string.Empty;
+    private DateTime? filterFromDate;
+    private DateTime? filterToDate;
+    private string sortBy = "uploadDate";
+    private bool sortDescending;
+
+    private string searchTerm = string.Empty;
+    private bool isSearchMode;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var email = authState.User.FindFirst(ClaimTypes.Email)?.Value
+            ?? authState.User.FindFirst(ClaimTypes.Name)?.Value;
+
+        if (email != null)
+        {
+            var user = await UserService.GetUserByEmailAsync(email);
+            if (user != null)
+            {
+                currentUserId = user.UserId;
+                projects = await ProjectService.GetUserProjectsAsync(currentUserId);
+                await LoadDocuments();
+            }
+        }
+    }
+
+    private async Task LoadDocuments()
+    {
+        int? projectIdFilter = string.IsNullOrEmpty(filterProjectId) ? null : int.Parse(filterProjectId);
+        string? categoryFilter = string.IsNullOrEmpty(filterCategory) ? null : filterCategory;
+
+        documents = await DocumentService.GetUserDocumentsAsync(
+            currentUserId,
+            categoryFilter,
+            projectIdFilter,
+            filterFromDate,
+            filterToDate,
+            sortBy,
+            sortDescending);
+    }
+
+    private async Task ApplyFilters()
+    {
+        isSearchMode = false;
+        searchTerm = string.Empty;
+        await LoadDocuments();
+    }
+
+    private async Task PerformSearch()
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            await ClearSearch();
+            return;
+        }
+
+        isSearchMode = true;
+        documents = await DocumentService.SearchDocumentsAsync(searchTerm, currentUserId);
+    }
+
+    private async Task ClearSearch()
+    {
+        searchTerm = string.Empty;
+        isSearchMode = false;
+        await LoadDocuments();
+    }
+
+    private async Task OnSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await PerformSearch();
+    }
+
+    private async Task ToggleSort(string column)
+    {
+        if (sortBy == column)
+        {
+            sortDescending = !sortDescending;
+        }
+        else
+        {
+            sortBy = column;
+            sortDescending = false;
+        }
+        await LoadDocuments();
+    }
+
+    private MarkupString SortIndicator(string column)
+    {
+        if (sortBy != column) return new MarkupString("");
+        return new MarkupString(sortDescending
+            ? "<i class=\"bi bi-sort-down\"></i>"
+            : "<i class=\"bi bi-sort-up\"></i>");
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes >= 1048576) return $"{bytes / 1048576.0:F1} MB";
+        if (bytes >= 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes} B";
+    }
+}

@@ -5,6 +5,8 @@
 @attribute [Authorize]
 @inject IDashboardService DashboardService
 @inject INotificationService NotificationService
+@inject IDocumentService DocumentService
+@inject IUserService UserService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>Dashboard - ContosoDashboard</PageTitle>
@@ -53,6 +55,20 @@
                 </div>
             </div>
         </div>
+
+        @if (documentCount > 0)
+        {
+            <div class="row mb-2">
+                <div class="col-md-3 mb-3">
+                    <div class="card summary-card">
+                        <div class="card-body">
+                            <h5 class="card-title">My Documents</h5>
+                            <p class="card-text display-4 text-success">@documentCount</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     }
 
     @if (announcements != null && announcements.Any())
@@ -92,6 +108,12 @@
                 <a href="/profile" class="list-group-item list-group-item-action">
                     <i class="bi bi-person"></i> Edit Profile
                 </a>
+                <a href="/documents" class="list-group-item list-group-item-action">
+                    <i class="bi bi-file-earmark-text"></i> My Documents
+                </a>
+                <a href="/documents/upload" class="list-group-item list-group-item-action">
+                    <i class="bi bi-upload"></i> Upload Document
+                </a>
             </div>
         </div>
 
@@ -118,6 +140,31 @@
             }
         </div>
     </div>
+
+    <!-- Recent Documents Widget -->
+    @if (recentDocuments != null && recentDocuments.Any())
+    {
+        <div class="row mt-4">
+            <div class="col">
+                <h3>Recent Documents</h3>
+                <div class="list-group">
+                    @foreach (var doc in recentDocuments)
+                    {
+                        <a href="/documents/@doc.DocumentId" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1"><i class="bi bi-file-earmark-text"></i> @doc.Title</h6>
+                                <small>@doc.UploadedDate.ToString("MMM dd, yyyy")</small>
+                            </div>
+                            <small class="text-muted">
+                                @doc.Category &middot; @FormatFileSize(doc.FileSize)
+                                @if (doc.Project != null) { <span>&middot; @doc.Project.Name</span> }
+                            </small>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
 </div>
 
 @code {
@@ -126,6 +173,8 @@
     private List<Notification>? recentNotifications;
     private string userName = "User";
     private int currentUserId = 0;
+    private List<Document>? recentDocuments;
+    private int documentCount;
 
     protected override async Task OnInitializedAsync()
     {
@@ -146,6 +195,8 @@
             summary = await DashboardService.GetDashboardSummaryAsync(currentUserId);
             announcements = await DashboardService.GetActiveAnnouncementsAsync();
             recentNotifications = await NotificationService.GetUserNotificationsAsync(currentUserId);
+            recentDocuments = await DocumentService.GetRecentDocumentsAsync(currentUserId, 5);
+            documentCount = await DocumentService.GetUserDocumentCountAsync(currentUserId);
         }
     }
 
@@ -163,5 +214,12 @@
             return $"{(int)timeSpan.TotalDays} days ago";
 
         return dateTime.ToString("MMM dd, yyyy");
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes >= 1048576) return $"{bytes / 1048576.0:F1} MB";
+        if (bytes >= 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes} B";
     }
 }

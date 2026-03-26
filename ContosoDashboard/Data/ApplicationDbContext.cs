@@ -17,6 +17,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<Notification> Notifications { get; set; } = null!;
     public DbSet<ProjectMember> ProjectMembers { get; set; } = null!;
     public DbSet<Announcement> Announcements { get; set; } = null!;
+    public DbSet<Document> Documents { get; set; } = null!;
+    public DbSet<DocumentShare> DocumentShares { get; set; } = null!;
+    public DbSet<DocumentActivityLog> DocumentActivityLogs { get; set; } = null!;
+    public DbSet<TaskDocument> TaskDocuments { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -62,6 +66,70 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Email)
+            .IsUnique();
+
+        // Configure Document relationships
+        modelBuilder.Entity<User>()
+            .HasMany(u => u.UploadedDocuments)
+            .WithOne(d => d.UploadedByUser)
+            .HasForeignKey(d => d.UploadedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<User>()
+            .HasMany(u => u.SharedByDocuments)
+            .WithOne(ds => ds.SharedByUser)
+            .HasForeignKey(ds => ds.SharedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<User>()
+            .HasMany(u => u.SharedWithDocuments)
+            .WithOne(ds => ds.SharedWithUser)
+            .HasForeignKey(ds => ds.SharedWithUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Document indexes
+        modelBuilder.Entity<Document>()
+            .HasIndex(d => d.UploadedByUserId);
+
+        modelBuilder.Entity<Document>()
+            .HasIndex(d => d.ProjectId);
+
+        modelBuilder.Entity<Document>()
+            .HasIndex(d => new { d.UploadedByUserId, d.Category });
+
+        modelBuilder.Entity<Document>()
+            .HasIndex(d => d.UploadedDate);
+
+        // DocumentShare indexes and unique constraint
+        modelBuilder.Entity<DocumentShare>()
+            .HasIndex(ds => ds.SharedWithUserId);
+
+        modelBuilder.Entity<DocumentShare>()
+            .HasIndex(ds => ds.DocumentId);
+
+        modelBuilder.Entity<DocumentShare>()
+            .HasIndex(ds => new { ds.DocumentId, ds.SharedWithUserId })
+            .IsUnique();
+
+        // DocumentActivityLog indexes
+        modelBuilder.Entity<DocumentActivityLog>()
+            .HasIndex(da => da.DocumentId);
+
+        modelBuilder.Entity<DocumentActivityLog>()
+            .HasIndex(da => da.UserId);
+
+        modelBuilder.Entity<DocumentActivityLog>()
+            .HasIndex(da => da.ActionDate);
+
+        // TaskDocument indexes and unique constraint
+        modelBuilder.Entity<TaskDocument>()
+            .HasIndex(td => td.TaskId);
+
+        modelBuilder.Entity<TaskDocument>()
+            .HasIndex(td => td.DocumentId);
+
+        modelBuilder.Entity<TaskDocument>()
+            .HasIndex(td => new { td.TaskId, td.DocumentId })
             .IsUnique();
 
         // Seed initial data

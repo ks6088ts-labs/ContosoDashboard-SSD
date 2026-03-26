@@ -1,0 +1,263 @@
+@page "/documents/upload"
+@using ContosoDashboard.Services
+@using ContosoDashboard.Models
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@attribute [Authorize]
+@inject IDocumentService DocumentService
+@inject IProjectService ProjectService
+@inject IUserService UserService
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Upload Document - ContosoDashboard</PageTitle>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/documents">Documents</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Upload</li>
+                </ol>
+            </nav>
+            <h1>Upload Document</h1>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(successMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button" class="btn-close" @onclick="() => successMessage = null"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Select File(s) <span class="text-danger">*</span></label>
+                        <InputFile OnChange="OnFilesSelected" multiple class="form-control" disabled="@isUploading" />
+                        <div class="form-text">
+                            Supported types: PDF, Word, Excel, PowerPoint, Text, JPEG, PNG. Maximum size: 25 MB per file.
+                        </div>
+                    </div>
+
+                    @if (selectedFiles.Any())
+                    {
+                        <div class="mb-3">
+                            <label class="form-label">Selected Files</label>
+                            @foreach (var file in selectedFiles)
+                            {
+                                <div class="d-flex align-items-center mb-1">
+                                    <span class="bi bi-file-earmark me-2"></span>
+                                    <span>@file.Name (@FormatFileSize(file.Size))</span>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label">Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" @bind="title" maxlength="255" disabled="@isUploading" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Category <span class="text-danger">*</span></label>
+                        <select class="form-select" @bind="category" disabled="@isUploading">
+                            <option value="">-- Select Category --</option>
+                            @foreach (var cat in DocumentCategories.All)
+                            {
+                                <option value="@cat">@cat</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" @bind="description" rows="3" maxlength="2000" disabled="@isUploading"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Tags</label>
+                        <input type="text" class="form-control" @bind="tags" maxlength="500" placeholder="Comma-separated tags" disabled="@isUploading" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Associate with Project</label>
+                        <select class="form-select" @bind="selectedProjectId" disabled="@isUploading">
+                            <option value="">-- None --</option>
+                            @if (projects != null)
+                            {
+                                @foreach (var proj in projects)
+                                {
+                                    <option value="@proj.ProjectId">@proj.Name</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    @if (isUploading)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label">Upload Progress</label>
+                            <div class="progress">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                     role="progressbar"
+                                     style="width: @progressPercent%"
+                                     aria-valuenow="@progressPercent"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100">
+                                    @progressPercent%
+                                </div>
+                            </div>
+                            <div class="form-text">Uploading @currentFileName...</div>
+                        </div>
+                    }
+
+                    <button class="btn btn-primary" @onclick="UploadFiles" disabled="@(!CanUpload)">
+                        <i class="bi bi-upload"></i> Upload
+                    </button>
+                    <a href="/documents" class="btn btn-secondary ms-2">Cancel</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<IBrowserFile> selectedFiles = new();
+    private string title = string.Empty;
+    private string category = string.Empty;
+    private string? description;
+    private string? tags;
+    private string selectedProjectId = string.Empty;
+    private List<Project>? projects;
+    private int currentUserId;
+
+    private bool isUploading;
+    private int progressPercent;
+    private string? currentFileName;
+    private string? errorMessage;
+    private string? successMessage;
+
+    private bool CanUpload => selectedFiles.Any() && !string.IsNullOrWhiteSpace(title)
+        && !string.IsNullOrWhiteSpace(category) && !isUploading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var email = authState.User.FindFirst(ClaimTypes.Email)?.Value
+            ?? authState.User.FindFirst(ClaimTypes.Name)?.Value;
+
+        if (email != null)
+        {
+            var user = await UserService.GetUserByEmailAsync(email);
+            if (user != null)
+            {
+                currentUserId = user.UserId;
+                projects = await ProjectService.GetUserProjectsAsync(currentUserId);
+            }
+        }
+    }
+
+    private void OnFilesSelected(InputFileChangeEventArgs e)
+    {
+        selectedFiles = e.GetMultipleFiles(10).ToList();
+        errorMessage = null;
+        successMessage = null;
+    }
+
+    private async Task UploadFiles()
+    {
+        if (!CanUpload) return;
+
+        isUploading = true;
+        errorMessage = null;
+        successMessage = null;
+        var uploadedCount = 0;
+
+        try
+        {
+            int? projectId = string.IsNullOrEmpty(selectedProjectId) ? null : int.Parse(selectedProjectId);
+
+            for (int i = 0; i < selectedFiles.Count; i++)
+            {
+                var file = selectedFiles[i];
+                currentFileName = file.Name;
+                progressPercent = 0;
+                StateHasChanged();
+
+                var maxAllowedSize = 25L * 1024 * 1024;
+                using var stream = file.OpenReadStream(maxAllowedSize);
+                using var memoryStream = new MemoryStream();
+
+                // Buffer read for progress tracking
+                var buffer = new byte[10240]; // 10 KB chunks
+                long totalRead = 0;
+                int bytesRead;
+
+                while ((bytesRead = await stream.ReadAsync(buffer)) > 0)
+                {
+                    await memoryStream.WriteAsync(buffer.AsMemory(0, bytesRead));
+                    totalRead += bytesRead;
+                    progressPercent = file.Size > 0 ? (int)(totalRead * 100 / file.Size) : 100;
+                    StateHasChanged();
+                }
+
+                memoryStream.Position = 0;
+
+                var docTitle = selectedFiles.Count == 1 ? title : $"{title} ({file.Name})";
+
+                await DocumentService.UploadDocumentAsync(
+                    memoryStream,
+                    file.Name,
+                    docTitle,
+                    category,
+                    description,
+                    tags,
+                    projectId,
+                    currentUserId);
+
+                uploadedCount++;
+            }
+
+            progressPercent = 100;
+            successMessage = $"Successfully uploaded {uploadedCount} file(s).";
+
+            // Reset form
+            selectedFiles = new List<IBrowserFile>();
+            title = string.Empty;
+            category = string.Empty;
+            description = null;
+            tags = null;
+            selectedProjectId = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isUploading = false;
+            StateHasChanged();
+        }
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes >= 1048576) return $"{bytes / 1048576.0:F1} MB";
+        if (bytes >= 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes} B";
+    }
+}

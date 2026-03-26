@@ -94,7 +94,7 @@ main {
         justify-content: space-between;
     }
 
-    main > div {
+    main>div {
         padding-left: 2rem !important;
         padding-right: 1.5rem !important;
     }
@@ -114,7 +114,7 @@ main {
     display: none;
 }
 
-.navbar-toggler:checked ~ .nav-scrollable {
+.navbar-toggler:checked~.nav-scrollable {
     display: block;
 }
 
@@ -163,4 +163,23 @@ main {
 
 .content {
     padding-top: 1.1rem;
+}
+
+/* Document management styles */
+.progress-bar {
+    transition: width 0.3s ease;
+}
+
+.document-preview iframe,
+.document-preview img {
+    max-width: 100%;
+}
+
+.table th[role="button"] {
+    cursor: pointer;
+    user-select: none;
+}
+
+.table th[role="button"]:hover {
+    background-color: rgba(0, 0, 0, 0.05);
 }

@@ -1,0 +1,100 @@
+@page "/documents/shared"
+@using ContosoDashboard.Services
+@using ContosoDashboard.Models
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@attribute [Authorize]
+@inject IDocumentService DocumentService
+@inject IUserService UserService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Shared with Me - ContosoDashboard</PageTitle>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/documents">Documents</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Shared with Me</li>
+                </ol>
+            </nav>
+            <h1>Shared with Me</h1>
+        </div>
+    </div>
+
+    @if (documents == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else if (!documents.Any())
+    {
+        <div class="alert alert-info">
+            No documents have been shared with you yet.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Shared By</th>
+                        <th>Upload Date</th>
+                        <th>Size</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var doc in documents)
+                    {
+                        <tr>
+                            <td><a href="/documents/@doc.DocumentId">@doc.Title</a></td>
+                            <td><span class="badge bg-secondary">@doc.Category</span></td>
+                            <td>@doc.UploadedByUser?.DisplayName</td>
+                            <td>@doc.UploadedDate.ToString("MMM dd, yyyy")</td>
+                            <td>@FormatFileSize(doc.FileSize)</td>
+                            <td>
+                                <a href="/documents/@doc.DocumentId" class="btn btn-sm btn-outline-primary" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="/api/file/@doc.DocumentId" class="btn btn-sm btn-outline-secondary" title="Download">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Document>? documents;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var email = authState.User.FindFirst(ClaimTypes.Email)?.Value
+            ?? authState.User.FindFirst(ClaimTypes.Name)?.Value;
+
+        if (email != null)
+        {
+            var user = await UserService.GetUserByEmailAsync(email);
+            if (user != null)
+            {
+                documents = await DocumentService.GetSharedWithUserDocumentsAsync(user.UserId);
+            }
+        }
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes >= 1048576) return $"{bytes / 1048576.0:F1} MB";
+        if (bytes >= 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes} B";
+    }
+}

@@ -25,7 +25,7 @@
 
 **Purpose**: Project configuration for document management feature
 
-- [ ] T001 Add FileStorage configuration section (BasePath, MaxFileSizeBytes) to ContosoDashboard/appsettings.json
+- [X] T001 Add FileStorage configuration section (BasePath, MaxFileSizeBytes) to ContosoDashboard/appsettings.json
 
 ---
 
@@ -37,30 +37,30 @@
 
 ### Models
 
-- [ ] T002 [P] Create Document entity with all fields, data annotations, and index attributes per data-model.md in ContosoDashboard/Models/Document.cs
-- [ ] T003 [P] Create DocumentShare entity with fields, unique constraint on (DocumentId, SharedWithUserId), and data annotations in ContosoDashboard/Models/DocumentShare.cs
-- [ ] T004 [P] Create DocumentActivityLog entity with fields and data annotations per data-model.md in ContosoDashboard/Models/DocumentActivityLog.cs
-- [ ] T005 [P] Create TaskDocument join entity with fields, unique constraint on (TaskId, DocumentId), and data annotations in ContosoDashboard/Models/TaskDocument.cs
-- [ ] T006 Add navigation properties (UploadedDocuments, SharedByDocuments, SharedWithDocuments) to ContosoDashboard/Models/User.cs, Documents collection to ContosoDashboard/Models/Project.cs, and TaskDocuments collection to ContosoDashboard/Models/TaskItem.cs
-- [ ] T007 Update ApplicationDbContext with Document, DocumentShare, DocumentActivityLog, TaskDocument DbSets, entity relationships, cascade delete rules, and indexes in ContosoDashboard/Data/ApplicationDbContext.cs
+- [X] T002 [P] Create Document entity with all fields, data annotations, and index attributes per data-model.md in ContosoDashboard/Models/Document.cs
+- [X] T003 [P] Create DocumentShare entity with fields, unique constraint on (DocumentId, SharedWithUserId), and data annotations in ContosoDashboard/Models/DocumentShare.cs
+- [X] T004 [P] Create DocumentActivityLog entity with fields and data annotations per data-model.md in ContosoDashboard/Models/DocumentActivityLog.cs
+- [X] T005 [P] Create TaskDocument join entity with fields, unique constraint on (TaskId, DocumentId), and data annotations in ContosoDashboard/Models/TaskDocument.cs
+- [X] T006 Add navigation properties (UploadedDocuments, SharedByDocuments, SharedWithDocuments) to ContosoDashboard/Models/User.cs, Documents collection to ContosoDashboard/Models/Project.cs, and TaskDocuments collection to ContosoDashboard/Models/TaskItem.cs
+- [X] T007 Update ApplicationDbContext with Document, DocumentShare, DocumentActivityLog, TaskDocument DbSets, entity relationships, cascade delete rules, and indexes in ContosoDashboard/Data/ApplicationDbContext.cs
 
 ### Service Interfaces
 
-- [ ] T008 [P] Create IFileStorageService interface with UploadAsync, DeleteAsync, DownloadAsync, ExistsAsync methods in ContosoDashboard/Services/IFileStorageService.cs
-- [ ] T009 [P] Create IFileScanService interface with ScanFileAsync method and FileScanResult class in ContosoDashboard/Services/IFileScanService.cs
-- [ ] T010 [P] Create IDocumentService interface with all method signatures per service-contracts.md in ContosoDashboard/Services/IDocumentService.cs
-- [ ] T011 [P] Create IDocumentActivityService interface with LogActivityAsync and reporting method signatures per service-contracts.md in ContosoDashboard/Services/IDocumentActivityService.cs
+- [X] T008 [P] Create IFileStorageService interface with UploadAsync, DeleteAsync, DownloadAsync, ExistsAsync methods in ContosoDashboard/Services/IFileStorageService.cs
+- [X] T009 [P] Create IFileScanService interface with ScanFileAsync method and FileScanResult class in ContosoDashboard/Services/IFileScanService.cs
+- [X] T010 [P] Create IDocumentService interface with all method signatures per service-contracts.md in ContosoDashboard/Services/IDocumentService.cs
+- [X] T011 [P] Create IDocumentActivityService interface with LogActivityAsync and reporting method signatures per service-contracts.md in ContosoDashboard/Services/IDocumentActivityService.cs
 
 ### Service Implementations
 
-- [ ] T012 Create LocalFileStorageService implementing IFileStorageService with ContentRootPath/AppData/uploads base directory, auto-created subdirectories, and stream-based file operations in ContosoDashboard/Services/LocalFileStorageService.cs
-- [ ] T013 [P] Create LocalFileScanService implementing IFileScanService using Windows Defender MpCmdRun.exe with best-effort fallback (IsClean=true if scanner unavailable) in ContosoDashboard/Services/LocalFileScanService.cs
-- [ ] T014 [P] Create DocumentActivityService implementing IDocumentActivityService with LogActivityAsync and GetDocumentActivitiesAsync methods in ContosoDashboard/Services/DocumentActivityService.cs
+- [X] T012 Create LocalFileStorageService implementing IFileStorageService with ContentRootPath/AppData/uploads base directory, auto-created subdirectories, and stream-based file operations in ContosoDashboard/Services/LocalFileStorageService.cs
+- [X] T013 [P] Create LocalFileScanService implementing IFileScanService using Windows Defender MpCmdRun.exe with best-effort fallback (IsClean=true if scanner unavailable) in ContosoDashboard/Services/LocalFileScanService.cs
+- [X] T014 [P] Create DocumentActivityService implementing IDocumentActivityService with LogActivityAsync and GetDocumentActivitiesAsync methods in ContosoDashboard/Services/DocumentActivityService.cs
 
 ### Registration and Navigation
 
-- [ ] T015 Register IFileStorageService, IFileScanService, IDocumentService, IDocumentActivityService in DI container and add controller support (AddControllers, MapControllers) in ContosoDashboard/Program.cs
-- [ ] T016 [P] Add Documents navigation link with document icon to ContosoDashboard/Shared/NavMenu.razor
+- [X] T015 Register IFileStorageService, IFileScanService, IDocumentService, IDocumentActivityService in DI container and add controller support (AddControllers, MapControllers) in ContosoDashboard/Program.cs
+- [X] T016 [P] Add Documents navigation link with document icon to ContosoDashboard/Shared/NavMenu.razor
 
 **Checkpoint**: Foundation ready — user story implementation can now begin in parallel
 
@@ -74,8 +74,8 @@
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] Implement DocumentService with UploadDocumentAsync including file type validation (.pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx, .txt, .jpeg, .jpg, .png), size validation (25 MB max), virus scan via IFileScanService, GUID-based file path generation, storage via IFileStorageService, metadata persistence, and activity logging in ContosoDashboard/Services/DocumentService.cs
-- [ ] T018 [US1] Create DocumentUpload.razor page with InputFile component (multi-file support), metadata form (title, category dropdown with predefined values, description, tags, project selector), upload progress indicator using buffered 10KB chunk reads with StateHasChanged, success/error messages, and file validation feedback in ContosoDashboard/Pages/DocumentUpload.razor
+- [X] T017 [US1] Implement DocumentService with UploadDocumentAsync including file type validation (.pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx, .txt, .jpeg, .jpg, .png), size validation (25 MB max), virus scan via IFileScanService, GUID-based file path generation, storage via IFileStorageService, metadata persistence, and activity logging in ContosoDashboard/Services/DocumentService.cs
+- [X] T018 [US1] Create DocumentUpload.razor page with InputFile component (multi-file support), metadata form (title, category dropdown with predefined values, description, tags, project selector), upload progress indicator using buffered 10KB chunk reads with StateHasChanged, success/error messages, and file validation feedback in ContosoDashboard/Pages/DocumentUpload.razor
 
 **Checkpoint**: At this point, User Story 1 should be fully functional — users can upload documents with validation and metadata
 
@@ -89,8 +89,8 @@
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] Implement GetUserDocumentsAsync with category filter, project filter, date range filter, and sort support (title, uploadDate, category, fileSize) with default sort by uploadDate descending in ContosoDashboard/Services/DocumentService.cs
-- [ ] T020 [US2] Create Documents.razor page with document table/list showing title, category, upload date, file size, and associated project; sort controls for all sortable fields; filter panel with category dropdown, project dropdown, and date range picker in ContosoDashboard/Pages/Documents.razor
+- [X] T019 [US2] Implement GetUserDocumentsAsync with category filter, project filter, date range filter, and sort support (title, uploadDate, category, fileSize) with default sort by uploadDate descending in ContosoDashboard/Services/DocumentService.cs
+- [X] T020 [US2] Create Documents.razor page with document table/list showing title, category, upload date, file size, and associated project; sort controls for all sortable fields; filter panel with category dropdown, project dropdown, and date range picker in ContosoDashboard/Pages/Documents.razor
 
 **Checkpoint**: At this point, User Stories 1 AND 2 should both work — users can upload and browse documents
 
@@ -104,9 +104,9 @@
 
 ### Implementation for User Story 3
 
-- [ ] T021 [US3] Implement DownloadDocumentAsync (returns stream, filename, content type) and GetDocumentByIdAsync (with requesting user access check) in ContosoDashboard/Services/DocumentService.cs
-- [ ] T022 [US3] Create FileController with authorized GET endpoint for file serving; support preview=true query parameter with Content-Disposition: inline for PDF and images, Content-Disposition: attachment for all other types; validate user access before serving in ContosoDashboard/Controllers/FileController.cs
-- [ ] T023 [US3] Create DocumentDetails.razor page with document metadata display, preview panel (iframe for PDF, img tag for images), download button, and fallback to download for unsupported preview types in ContosoDashboard/Pages/DocumentDetails.razor
+- [X] T021 [US3] Implement DownloadDocumentAsync (returns stream, filename, content type) and GetDocumentByIdAsync (with requesting user access check) in ContosoDashboard/Services/DocumentService.cs
+- [X] T022 [US3] Create FileController with authorized GET endpoint for file serving; support preview=true query parameter with Content-Disposition: inline for PDF and images, Content-Disposition: attachment for all other types; validate user access before serving in ContosoDashboard/Controllers/FileController.cs
+- [X] T023 [US3] Create DocumentDetails.razor page with document metadata display, preview panel (iframe for PDF, img tag for images), download button, and fallback to download for unsupported preview types in ContosoDashboard/Pages/DocumentDetails.razor
 
 **Checkpoint**: Core document lifecycle complete — upload, browse, download, and preview all functional
 
@@ -120,8 +120,8 @@
 
 ### Implementation for User Story 4
 
-- [ ] T024 [US4] Implement GetProjectDocumentsAsync with project membership validation and CanUserAccessDocumentAsync with role-based access control (Employee: own + shared; Team Lead: team excl. Personal Files; PM: managed projects; Admin: all) in ContosoDashboard/Services/DocumentService.cs
-- [ ] T025 [US4] Add documents section to ProjectDetails.razor with document listing table, Project Manager upload button that pre-selects the project, and access control for non-members in ContosoDashboard/Pages/ProjectDetails.razor
+- [X] T024 [US4] Implement GetProjectDocumentsAsync with project membership validation and CanUserAccessDocumentAsync with role-based access control (Employee: own + shared; Team Lead: team excl. Personal Files; PM: managed projects; Admin: all) in ContosoDashboard/Services/DocumentService.cs
+- [X] T025 [US4] Add documents section to ProjectDetails.razor with document listing table, Project Manager upload button that pre-selects the project, and access control for non-members in ContosoDashboard/Pages/ProjectDetails.razor
 
 **Checkpoint**: Project-level document organization works independently
 
@@ -135,8 +135,8 @@
 
 ### Implementation for User Story 5
 
-- [ ] T026 [US5] Implement SearchDocumentsAsync searching across Document title, description, tags, uploader display name, and project name with access control filtering (max 100 results) in ContosoDashboard/Services/DocumentService.cs
-- [ ] T027 [US5] Add search bar to Documents.razor page with search input field, search button, and search results display integrated with the existing document listing in ContosoDashboard/Pages/Documents.razor
+- [X] T026 [US5] Implement SearchDocumentsAsync searching across Document title, description, tags, uploader display name, and project name with access control filtering (max 100 results) in ContosoDashboard/Services/DocumentService.cs
+- [X] T027 [US5] Add search bar to Documents.razor page with search input field, search button, and search results display integrated with the existing document listing in ContosoDashboard/Pages/Documents.razor
 
 **Checkpoint**: Users can find documents via search in addition to browsing
 
@@ -150,8 +150,8 @@
 
 ### Implementation for User Story 6
 
-- [ ] T028 [US6] Implement UpdateDocumentMetadataAsync (owner-only, updates title/description/category/tags/UpdatedDate) and ReplaceDocumentFileAsync (owner-only, deletes old file, saves new file, updates file metadata, logs Replace activity) in ContosoDashboard/Services/DocumentService.cs
-- [ ] T029 [US6] Add edit mode to DocumentDetails.razor with inline metadata edit form (title, description, category dropdown, tags input), file replacement UI with InputFile component, save/cancel buttons, and owner-only visibility checks in ContosoDashboard/Pages/DocumentDetails.razor
+- [X] T028 [US6] Implement UpdateDocumentMetadataAsync (owner-only, updates title/description/category/tags/UpdatedDate) and ReplaceDocumentFileAsync (owner-only, deletes old file, saves new file, updates file metadata, logs Replace activity) in ContosoDashboard/Services/DocumentService.cs
+- [X] T029 [US6] Add edit mode to DocumentDetails.razor with inline metadata edit form (title, description, category dropdown, tags input), file replacement UI with InputFile component, save/cancel buttons, and owner-only visibility checks in ContosoDashboard/Pages/DocumentDetails.razor
 
 **Checkpoint**: Document owners can maintain and update their documents
 
@@ -165,8 +165,8 @@
 
 ### Implementation for User Story 7
 
-- [ ] T030 [US7] Implement DeleteDocumentAsync with authorization (owner, PM for project docs, Admin), file deletion via IFileStorageService, cascade removal of shares and task attachments, and Delete activity logging in ContosoDashboard/Services/DocumentService.cs
-- [ ] T031 [US7] Add delete button to DocumentDetails.razor with confirmation dialog modal, role-based visibility (owner and PM only), cancel option, and success redirect to Documents page in ContosoDashboard/Pages/DocumentDetails.razor
+- [X] T030 [US7] Implement DeleteDocumentAsync with authorization (owner, PM for project docs, Admin), file deletion via IFileStorageService, cascade removal of shares and task attachments, and Delete activity logging in ContosoDashboard/Services/DocumentService.cs
+- [X] T031 [US7] Add delete button to DocumentDetails.razor with confirmation dialog modal, role-based visibility (owner and PM only), cancel option, and success redirect to Documents page in ContosoDashboard/Pages/DocumentDetails.razor
 
 **Checkpoint**: Full document lifecycle management complete — create, read, update, delete
 
@@ -180,9 +180,9 @@
 
 ### Implementation for User Story 8
 
-- [ ] T032 [US8] Implement ShareDocumentAsync (owner-only, creates DocumentShare record, sends DocumentShared notification, logs Share activity, prevents duplicate shares) and GetSharedWithUserDocumentsAsync in ContosoDashboard/Services/DocumentService.cs
-- [ ] T033 [US8] Add share dialog to DocumentDetails.razor with user selector dropdown, share button, current shares list, and owner-only visibility in ContosoDashboard/Pages/DocumentDetails.razor
-- [ ] T034 [P] [US8] Create SharedDocuments.razor page listing documents shared with the current user with title, shared by, shared date, and download/preview actions in ContosoDashboard/Pages/SharedDocuments.razor
+- [X] T032 [US8] Implement ShareDocumentAsync (owner-only, creates DocumentShare record, sends DocumentShared notification, logs Share activity, prevents duplicate shares) and GetSharedWithUserDocumentsAsync in ContosoDashboard/Services/DocumentService.cs
+- [X] T033 [US8] Add share dialog to DocumentDetails.razor with user selector dropdown, share button, current shares list, and owner-only visibility in ContosoDashboard/Pages/DocumentDetails.razor
+- [X] T034 [P] [US8] Create SharedDocuments.razor page listing documents shared with the current user with title, shared by, shared date, and download/preview actions in ContosoDashboard/Pages/SharedDocuments.razor
 
 **Checkpoint**: Collaboration via document sharing is functional
 
@@ -196,9 +196,9 @@
 
 ### Implementation for User Story 9
 
-- [ ] T035 [US9] Implement AttachDocumentToTaskAsync (auto-associates document with task's project), GetTaskDocumentsAsync, GetRecentDocumentsAsync (returns last N documents for user), and GetUserDocumentCountAsync in ContosoDashboard/Services/DocumentService.cs
-- [ ] T036 [US9] Add document attachment section to task detail view in Tasks.razor with attached documents listing, attach existing document selector, upload new document from task with auto-project association in ContosoDashboard/Pages/Tasks.razor
-- [ ] T037 [P] [US9] Add Recent Documents widget showing last 5 uploaded documents and document count to summary cards on dashboard home page in ContosoDashboard/Pages/Index.razor
+- [X] T035 [US9] Implement AttachDocumentToTaskAsync (auto-associates document with task's project), GetTaskDocumentsAsync, GetRecentDocumentsAsync (returns last N documents for user), and GetUserDocumentCountAsync in ContosoDashboard/Services/DocumentService.cs
+- [X] T036 [US9] Add document attachment section to task detail view in Tasks.razor with attached documents listing, attach existing document selector, upload new document from task with auto-project association in ContosoDashboard/Pages/Tasks.razor
+- [X] T037 [P] [US9] Add Recent Documents widget showing last 5 uploaded documents and document count to summary cards on dashboard home page in ContosoDashboard/Pages/Index.razor
 
 **Checkpoint**: Documents are integrated with tasks and the dashboard overview
 
@@ -212,8 +212,8 @@
 
 ### Implementation for User Story 10
 
-- [ ] T038 [US10] Implement GetMostUploadedFileTypesAsync, GetMostActiveUploadersAsync, and GetActivityReportAsync (with date range and action type filters) in ContosoDashboard/Services/DocumentActivityService.cs
-- [ ] T039 [US10] Create DocumentReports.razor with admin-only access, activity log table with filters, most uploaded file types chart/table, most active uploaders ranking, and date range selector in ContosoDashboard/Pages/DocumentReports.razor
+- [X] T038 [US10] Implement GetMostUploadedFileTypesAsync, GetMostActiveUploadersAsync, and GetActivityReportAsync (with date range and action type filters) in ContosoDashboard/Services/DocumentActivityService.cs
+- [X] T039 [US10] Create DocumentReports.razor with admin-only access, activity log table with filters, most uploaded file types chart/table, most active uploaders ranking, and date range selector in ContosoDashboard/Pages/DocumentReports.razor
 
 **Checkpoint**: Full audit trail and administrative reporting available
 
@@ -223,8 +223,8 @@
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T040 [P] Add document-related CSS styles for upload progress bar, document cards, preview panel, filter controls, confirmation dialogs, and responsive layout in ContosoDashboard/wwwroot/css/site.css
-- [ ] T041 Run quickstart.md validation to verify all phases work end-to-end (build, database schema, navigation, authorization, file storage paths, GUID filenames)
+- [X] T040 [P] Add document-related CSS styles for upload progress bar, document cards, preview panel, filter controls, confirmation dialogs, and responsive layout in ContosoDashboard/wwwroot/css/site.css
+- [X] T041 Run quickstart.md validation to verify all phases work end-to-end (build, database schema, navigation, authorization, file storage paths, GUID filenames)
 
 ---
 

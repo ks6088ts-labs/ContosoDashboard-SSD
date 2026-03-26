@@ -1,0 +1,223 @@
+@page "/documents/reports"
+@using ContosoDashboard.Services
+@using ContosoDashboard.Models
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@attribute [Authorize(Policy = "Administrator")]
+@inject IDocumentActivityService ActivityService
+@inject IUserService UserService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Document Reports - ContosoDashboard</PageTitle>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/documents">Documents</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Reports</li>
+                </ol>
+            </nav>
+            <h1>Document Reports</h1>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <!-- Most Uploaded File Types -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Most Uploaded File Types</h5>
+                </div>
+                <div class="card-body">
+                    @if (fileTypes == null)
+                    {
+                        <p><em>Loading...</em></p>
+                    }
+                    else if (!fileTypes.Any())
+                    {
+                        <p class="text-muted">No data available.</p>
+                    }
+                    else
+                    {
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>File Type</th>
+                                    <th>Count</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var (fileType, count) in fileTypes)
+                                {
+                                    <tr>
+                                        <td>@fileType</td>
+                                        <td><span class="badge bg-primary">@count</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Most Active Uploaders -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Most Active Uploaders</h5>
+                </div>
+                <div class="card-body">
+                    @if (uploaders == null)
+                    {
+                        <p><em>Loading...</em></p>
+                    }
+                    else if (!uploaders.Any())
+                    {
+                        <p class="text-muted">No data available.</p>
+                    }
+                    else
+                    {
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Uploads</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var (userName, count) in uploaders)
+                                {
+                                    <tr>
+                                        <td>@userName</td>
+                                        <td><span class="badge bg-success">@count</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="row">
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Activity Log</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Filters -->
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label>Action Type</label>
+                            <select class="form-select" @bind="filterActionType">
+                                <option value="">All</option>
+                                <option value="Upload">Upload</option>
+                                <option value="Download">Download</option>
+                                <option value="Delete">Delete</option>
+                                <option value="Share">Share</option>
+                                <option value="Edit">Edit</option>
+                                <option value="Replace">Replace</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label>From Date</label>
+                            <input type="date" class="form-control" @bind="filterFromDate" />
+                        </div>
+                        <div class="col-md-3">
+                            <label>To Date</label>
+                            <input type="date" class="form-control" @bind="filterToDate" />
+                        </div>
+                        <div class="col-md-3">
+                            <label>&nbsp;</label>
+                            <button class="btn btn-secondary d-block w-100" @onclick="LoadActivityLog">
+                                Apply Filters
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (activityLogs == null)
+                    {
+                        <p><em>Loading...</em></p>
+                    }
+                    else if (!activityLogs.Any())
+                    {
+                        <p class="text-muted">No activity records found.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>User</th>
+                                        <th>Action</th>
+                                        <th>Document</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var log in activityLogs)
+                                    {
+                                        <tr>
+                                            <td>@log.ActionDate.ToString("MMM dd, yyyy h:mm tt")</td>
+                                            <td>@log.User?.DisplayName</td>
+                                            <td>
+                                                <span class="badge bg-@GetActionColor(log.ActionType)">@log.ActionType</span>
+                                            </td>
+                                            <td>@log.Document?.Title</td>
+                                            <td><small class="text-muted">@log.Details</small></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<(string FileType, int Count)>? fileTypes;
+    private List<(string UserName, int Count)>? uploaders;
+    private List<DocumentActivityLog>? activityLogs;
+
+    private string filterActionType = string.Empty;
+    private DateTime? filterFromDate;
+    private DateTime? filterToDate;
+
+    protected override async Task OnInitializedAsync()
+    {
+        fileTypes = await ActivityService.GetMostUploadedFileTypesAsync();
+        uploaders = await ActivityService.GetMostActiveUploadersAsync();
+        await LoadActivityLog();
+    }
+
+    private async Task LoadActivityLog()
+    {
+        string? actionFilter = string.IsNullOrEmpty(filterActionType) ? null : filterActionType;
+        activityLogs = await ActivityService.GetActivityReportAsync(filterFromDate, filterToDate, actionFilter);
+    }
+
+    private static string GetActionColor(string actionType)
+    {
+        return actionType switch
+        {
+            "Upload" => "success",
+            "Download" => "primary",
+            "Delete" => "danger",
+            "Share" => "info",
+            "Edit" => "warning",
+            "Replace" => "secondary",
+            _ => "secondary"
+        };
+    }
+}

@@ -352,3 +352,6 @@ MigrationBackup/
 
 # Project
 *.db*
+
+# Document uploads (local file storage)
+AppData/
